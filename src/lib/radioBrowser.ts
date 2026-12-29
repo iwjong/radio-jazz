@@ -1,6 +1,7 @@
 import type { RawStation, Station } from "./types";
 import { countryCentroid } from "./geo";
 import { applyCuratedStationLayer } from "./curatedStations";
+import { isHlsUrl } from "./streamHealth";
 
 const DISCOVERY_URL = "https://all.api.radio-browser.info/json/servers";
 const DEFAULT_MIRRORS = ["https://de1.api.radio-browser.info"];
@@ -298,6 +299,7 @@ export function mapStation(
     lat,
     lng,
     isSecureStream,
+    hls: r.hls === 1 || isHlsUrl(url),
     curationScore,
   });
 }
@@ -525,7 +527,8 @@ export async function fetchJazzStations(
             includeLegacyStreams: opts.includeLegacyStreams,
           });
           if (!station) continue;
-          const dedupeKey = station.curatedStationId ?? station.id;
+          // The directory lists some streams twice under other names: keep one per URL.
+          const dedupeKey = station.curatedStationId ?? station.url;
           const existing = seen.get(dedupeKey);
           seen.set(
             dedupeKey,
